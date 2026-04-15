@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HoyAprendo — Slideshow Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#000; --bg2:#0d0d0d; --bg3:#151515;
+  --border:rgba(255,255,255,.09); --border2:rgba(255,255,255,.18);
+  --text:#fff; --muted:#666; --muted2:#333;
+  --blue:#1877F2; --blue-dim:rgba(24,119,242,.15); --blue-dk:#1260cc;
+  --promo-bg:rgba(24,119,242,.08); --promo-bd:rgba(24,119,242,.35);
+  --r:8px; --r2:14px; --r3:22px;
+}
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; -webkit-font-smoothing:antialiased; }
+.shell { max-width:760px; margin:0 auto; padding:0 20px 100px; }
+
+header { display:flex; align-items:center; gap:12px; padding:32px 0 28px; border-bottom:0.5px solid var(--border); margin-bottom:40px; }
+.logo-wrap { display:flex; align-items:center; gap:9px; }
+.logo-text { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; letter-spacing:-.03em; color:#fff; }
+.hdr-sub { font-size:11px; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; margin-left:auto; }
+
+.mode-wrap { display:flex; background:var(--bg3); border:0.5px solid var(--border); border-radius:var(--r3); padding:4px; gap:4px; margin-bottom:40px; }
+.mode-btn { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:13px 0; font-family:'Syne',sans-serif; font-size:13px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; border:none; background:none; color:var(--muted); cursor:pointer; border-radius:18px; transition:background .22s,color .22s; }
+.mode-btn.active { background:var(--blue); color:#fff; }
+.mode-btn:not(.active):hover { color:var(--text); }
+
+.slabel { display:block; font-family:'Syne',sans-serif; font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+
+.grid-dest { display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:8px; margin-bottom:12px; }
+.grid-pers { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin-bottom:12px; }
+.sel-card { background:var(--bg2); border:0.5px solid var(--border); border-radius:var(--r2); padding:14px; cursor:pointer; user-select:none; transition:border-color .18s,background .18s,transform .14s; }
+.sel-card:hover { background:var(--bg3); border-color:var(--border2); transform:translateY(-1px); }
+.sel-card.selected { border-color:var(--blue); background:var(--blue-dim); }
+.cico { font-size:22px; margin-bottom:7px; line-height:1; }
+.cname { font-family:'Syne',sans-serif; font-size:12px; font-weight:700; color:var(--text); line-height:1.3; }
+.csub { font-size:11px; color:var(--muted); margin-top:3px; line-height:1.4; }
+.cbadge { display:inline-block; margin-top:8px; font-family:'Syne',sans-serif; font-size:10px; font-weight:700; background:var(--blue-dim); color:var(--blue); padding:3px 8px; border-radius:20px; }
+
+.chip-row { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:12px; }
+.chip { padding:7px 16px; border:0.5px solid var(--border); border-radius:20px; font-family:'Syne',sans-serif; font-size:11px; font-weight:700; letter-spacing:.04em; cursor:pointer; background:var(--bg2); color:var(--muted); user-select:none; transition:border-color .18s,color .18s,background .18s; }
+.chip:hover { border-color:var(--border2); color:var(--text); }
+.chip.selected { border-color:var(--blue); color:var(--blue); background:var(--blue-dim); }
+
+.div { height:0.5px; background:var(--border); margin:30px 0; }
+
+.ctrl-row { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-bottom:28px; }
+.ctrl-group { display:flex; flex-direction:column; gap:7px; }
+.ctrl-group label { font-family:'Syne',sans-serif; font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+select { appearance:none; background:var(--bg2); border:0.5px solid var(--border); border-radius:var(--r); color:var(--text); font-family:'DM Sans',sans-serif; font-size:13px; padding:10px 36px 10px 14px; cursor:pointer; min-width:160px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' fill='none'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%23666' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 13px center; transition:border-color .18s; }
+select:focus { outline:none; border-color:var(--blue); }
+input[type=text] { background:var(--bg2); border:0.5px solid var(--border); border-radius:var(--r); color:var(--text); font-family:'DM Sans',sans-serif; font-size:13px; padding:10px 14px; width:100%; transition:border-color .18s; }
+input[type=text]::placeholder { color:var(--muted2); }
+input[type=text]:focus { outline:none; border-color:var(--blue); }
+.custom-row { display:flex; gap:8px; align-items:flex-end; margin-bottom:8px; }
+.custom-row input { flex:1; }
+
+.gen-btn { display:inline-flex; align-items:center; gap:10px; background:var(--blue); color:#fff; border:none; border-radius:var(--r2); padding:14px 30px; font-family:'Syne',sans-serif; font-size:13px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; cursor:pointer; margin-bottom:8px; transition:background .2s,transform .14s,opacity .2s; }
+.gen-btn:hover { background:var(--blue-dk); transform:translateY(-1px); }
+.gen-btn:active { transform:translateY(0); }
+.gen-btn:disabled { opacity:.3; cursor:not-allowed; transform:none; }
+.gen-arrow { transition:transform .2s; }
+.gen-btn:hover .gen-arrow { transform:translateX(4px); }
+
+.sm-btn { background:var(--bg3); border:0.5px solid var(--border); border-radius:var(--r); color:var(--muted); font-family:'Syne',sans-serif; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:10px 16px; cursor:pointer; white-space:nowrap; transition:border-color .18s,color .18s; }
+.sm-btn:hover { border-color:var(--border2); color:var(--text); }
+
+.empty { text-align:center; padding:70px 20px; border:0.5px dashed var(--border); border-radius:var(--r2); color:var(--muted); font-size:13px; margin-top:32px; line-height:2; }
+.empty-icon { font-size:36px; display:block; margin-bottom:12px; opacity:.4; }
+.loading { display:flex; align-items:center; justify-content:center; gap:14px; padding:56px 20px; color:var(--muted); font-size:13px; border:0.5px solid var(--border); border-radius:var(--r2); margin-top:32px; }
+.spin { width:18px; height:18px; flex-shrink:0; border:2px solid var(--border2); border-top-color:var(--blue); border-radius:50%; animation:spin .7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+.slides-out { display:flex; flex-direction:column; gap:10px; margin-top:32px; }
+.slide-card { background:var(--bg2); border:0.5px solid var(--border); border-radius:var(--r2); padding:20px 22px; animation:fadeUp .3s ease both; }
+.slide-card.s-promo { border-color:var(--promo-bd); background:var(--promo-bg); }
+.slide-card.s-price { border-color:rgba(24,119,242,.25); background:rgba(24,119,242,.05); }
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+.slide-card:nth-child(1){animation-delay:.03s}.slide-card:nth-child(2){animation-delay:.07s}
+.slide-card:nth-child(3){animation-delay:.11s}.slide-card:nth-child(4){animation-delay:.15s}
+.slide-card:nth-child(5){animation-delay:.19s}.slide-card:nth-child(6){animation-delay:.23s}
+.slide-card:nth-child(7){animation-delay:.27s}.slide-card:nth-child(8){animation-delay:.31s}
+.slide-card:nth-child(9){animation-delay:.35s}.slide-card:nth-child(10){animation-delay:.39s}
+
+.slide-hdr { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+.snum { width:26px; height:26px; border-radius:50%; background:var(--bg3); border:0.5px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-size:11px; font-weight:800; color:var(--muted); flex-shrink:0; }
+.sbadge { font-family:'Syne',sans-serif; font-size:10px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; padding:4px 10px; border-radius:20px; }
+.bt-hook{background:rgba(160,130,255,.14);color:#a082ff}
+.bt-story{background:rgba(60,210,130,.12);color:#3cd282}
+.bt-exp{background:rgba(60,210,130,.12);color:#3cd282}
+.bt-tension{background:rgba(255,100,70,.12);color:#ff6446}
+.bt-reveal{background:rgba(24,119,242,.15);color:#5ba4ff}
+.bt-price{background:rgba(24,119,242,.12);color:#5ba4ff}
+.bt-promo{background:rgba(24,119,242,.22);color:#1877F2}
+.bt-cta{background:rgba(60,210,130,.15);color:#3cd282}
+
+.copy-btn { margin-left:auto; font-family:'Syne',sans-serif; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; background:none; border:0.5px solid var(--border); border-radius:20px; color:var(--muted); padding:4px 12px; cursor:pointer; transition:border-color .18s,color .18s; }
+.copy-btn:hover,.copy-btn.done { border-color:var(--blue); color:var(--blue); }
+.slide-text { font-size:15px; font-weight:400; line-height:1.7; color:var(--text); margin-bottom:8px; }
+.slide-note { font-size:12px; color:var(--muted); line-height:1.5; font-style:italic; }
+.price-pills { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 6px; }
+.ppill { font-family:'Syne',sans-serif; font-size:12px; font-weight:700; background:var(--bg3); border:0.5px solid var(--border); border-radius:var(--r); padding:5px 12px; color:var(--text); }
+.ppill em { color:var(--blue); font-style:normal; }
+.flights-hint { font-size:11px; color:var(--muted); margin-top:4px; }
+.flights-hint strong { color:var(--text); }
+
+@media(max-width:520px){
+  .grid-dest{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+  .grid-pers{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .mode-btn{font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <div class="logo-wrap">
+      <span class="logo-text">HoyAprendo</span>
+      <svg width="16" height="22" viewBox="0 0 16 22" fill="none">
+        <path d="M9.5 1L0.5 13h7L6 21l9.5-12h-7L9.5 1z" fill="#1877F2"/>
+      </svg>
+    </div>
+    <span class="hdr-sub">Slideshow Generator</span>
+  </header>
+
+  <div class="mode-wrap">
+    <button class="mode-btn active" id="mbtn-viajes" onclick="switchMode('viajes')">✈️ &nbsp;Viajes</button>
+    <button class="mode-btn" id="mbtn-historias" onclick="switchMode('historias')">🎭 &nbsp;Historias</button>
+  </div>
+
+  <!-- VIAJES -->
+  <div id="panel-viajes">
+    <span class="slabel">Destino</span>
+    <div class="grid-dest" id="dest-grid"></div>
+    <div class="custom-row" style="margin-bottom:30px">
+      <input type="text" id="v-custom" placeholder="Otro destino (ej. Montenegro...)" />
+      <button class="sm-btn" onclick="setCustomDest()">Usar</button>
+    </div>
+    <div class="div"></div>
+    <span class="slabel">Barrera que resuelve HoyAprendo</span>
+    <div class="chip-row" id="barrier-grid"></div>
+    <div class="div"></div>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Número de slides</label>
+        <select id="v-count">
+          <option value="6">6 slides</option>
+          <option value="8" selected>8 slides</option>
+          <option value="10">10 slides</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Tono</label>
+        <select id="v-tone">
+          <option value="aspiracional">Aspiracional</option>
+          <option value="practica">Práctica y útil</option>
+          <option value="sorpresa">Sorpresa</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORIAS -->
+  <div id="panel-historias" style="display:none">
+    <span class="slabel">Personaje</span>
+    <div class="grid-pers" id="persona-grid"></div>
+    <div class="custom-row" id="h-custom-row" style="display:none;margin-bottom:30px">
+      <input type="text" id="h-custom" placeholder="Describe el personaje..." />
+    </div>
+    <div class="div"></div>
+    <span class="slabel">Emoción principal</span>
+    <div class="chip-row" id="emotion-grid"></div>
+    <div class="div"></div>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Número de slides</label>
+        <select id="h-count">
+          <option value="5">5 slides</option>
+          <option value="7" selected>7 slides</option>
+          <option value="10">10 slides</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button class="gen-btn" id="gen-btn" onclick="generate()">
+    Generar slideshow <span class="gen-arrow">→</span>
+  </button>
+
+  <div id="output">
+    <div class="empty">
+      <span class="empty-icon">⚡</span>
+      Elige un destino o personaje<br>y genera tu primer slideshow
+    </div>
+  </div>
+
+</div>
+<script>
+const DESTS=[
+  {id:'chipre',    flag:'🇨🇾',name:'Chipre',     sub:'Mar cristalino',             flight:'~60€',night:'~30€',exps:['Nadar en Ayia Napa','Casco antiguo de Nicosia','Playas de Paphos','Gastronomía mediterránea','Snorkel en Cape Greco'],           airports:['MAD','BCN'],search:'Cyprus'},
+  {id:'albania',   flag:'🇦🇱',name:'Albania',    sub:'El secreto mejor guardado',  flight:'~45€',night:'~20€',exps:['Playa de Ksamil','Ciudad de Berat','Riviera albanesa','Bunkers históricos','Lago de Ohrid'],                                    airports:['MAD','BCN'],search:'Albania'},
+  {id:'georgia',   flag:'🇬🇪',name:'Georgia',    sub:'Europa del Este encantada',  flight:'~80€',night:'~25€',exps:['Tbilisi casco antiguo','Cuevas de Vardzia','Vinos ancestrales','Montañas Cáucaso','Baños de azufre'],                          airports:['MAD','BCN'],search:'Georgia country'},
+  {id:'madeira',   flag:'🇵🇹',name:'Madeira',    sub:'La isla que lo tiene todo',  flight:'~55€',night:'~40€',exps:['Levadas y senderismo','Piscinas de Seixal','Pico Ruivo','Mercado de Funchal','Poncha local'],                                  airports:['MAD','BCN'],search:'Madeira island'},
+  {id:'kosovo',    flag:'🇽🇰',name:'Kosovo',     sub:'El país más joven de Europa',flight:'~50€',night:'~15€',exps:['Pristina ciudad joven','Ruinas de Prizren','Gastronomía balcánica','Gente increíble','Naturaleza virgen'],                     airports:['MAD','BCN'],search:'Kosovo'},
+  {id:'macedonia', flag:'🇲🇰',name:'Macedonia',  sub:'Maldivas de Europa',         flight:'~40€',night:'~18€',exps:['Lago Ohrid turquesa','Ohrid medieval','Playas sin aglomeraciones','Comida deliciosa','Naturaleza virgen'],                     airports:['MAD','BCN'],search:'North Macedonia Ohrid'},
+  {id:'azores',    flag:'🇵🇹',name:'Azores',     sub:'Islas volcánicas mágicas',   flight:'~63€',night:'~35€',exps:['Calderas volcánicas','Avistamiento ballenas','Lagos Sete Cidades','Termas naturales','Surf'],                                  airports:['MAD','BCN'],search:'Azores islands'},
+  {id:'montenegro',flag:'🇲🇪',name:'Montenegro', sub:'Mediterráneo sin turistas',  flight:'~55€',night:'~28€',exps:['Bahía de Kotor','Playas de Budva','Durmitor','Antigua Ulcinj','Gastronomía local'],                                           airports:['MAD','BCN'],search:'Montenegro'},
+  {id:'custom',    flag:'✏️', name:'Otro',        sub:'Personalizado',              flight:'',    night:'',   exps:[],airports:[],search:''}
+];
+const BARRIERS=[
+  {id:'idiomas',   label:'No sé idiomas',            promo:'Por si tu barrera para viajar son los idiomas, te comparto la página que me ayudó a solucionarlo...'},
+  {id:'dinero',    label:'No tengo dinero',           promo:'Por si tu barrera es el dinero, te cuento cómo aprendí a trabajar en remoto y cambió todo...'},
+  {id:'trabajo',   label:'No puedo dejar el trabajo', promo:'Por si tu barrera es el trabajo, esto es lo que aprendí para poder trabajar desde cualquier sitio...'},
+  {id:'miedo',     label:'Miedo a ir solo',           promo:'Por si tu barrera es el miedo a viajar solo, esto es lo que hice para perderlo completamente...'},
+  {id:'planificar',label:'No sé planificar',          promo:'Por si tu barrera es no saber planificar viajes, te comparto lo que aprendí en hoyaprendo.com...'}
+];
+const PERSONAS=[
+  {id:'estudiante', icon:'📚',name:'Estudiante universitario',desc:'Agobiado con exámenes y sin dinero',      ctxs:['biblioteca a las 2am','cafetería de la uni','metro camino a clase','piso compartido'],       struggle:'no tenía tiempo ni dinero para formarse bien'},
+  {id:'trabajador', icon:'👔',name:'Trabajador de oficina',   desc:'Currela de 9 a 6, atrapado en la rutina', ctxs:['pausa del café','metro de vuelta','el ordenador a las 8pm','baño de la oficina'],           struggle:'sentía que los años pasaban y no avanzaba'},
+  {id:'autonomo',   icon:'💻',name:'Autónomo empezando',      desc:'Freelance que trabaja mucho y factura poco',ctxs:['casa convertida en oficina','coworking barata','cafetería con wifi','11pm con el portátil'], struggle:'no sabía cómo crecer sin trabajar más horas'},
+  {id:'madre',      icon:'👩‍👧',name:'Madre con poco tiempo',  desc:'Trabaja, cuida hijos y quiere crecer',    ctxs:['mientras los niños duermen','coche esperando al cole','cocina 7am','sofá a las 11pm'],       struggle:'siempre priorizaba a todos menos a ella'},
+  {id:'graduado',   icon:'🎓',name:'Recién graduado perdido', desc:'Acabó la carrera y no sabe qué hacer',    ctxs:['casa de sus padres','mandando CVs','entrevista que fue fatal','Instagram a las 3am'],         struggle:'tenía el título pero no las habilidades que pedían'},
+  {id:'profe',      icon:'🖊️',name:'Profesor de instituto',   desc:'Vocación sí, sistema lo apaga',           ctxs:['corrigiendo exámenes','sala de profesores','domingo por la tarde','coche al instituto'],      struggle:'amaba enseñar pero el sistema lo estaba apagando'},
+  {id:'dependienta',icon:'🛍️',name:'Dependienta de tienda',  desc:'Contrato precario, sueños grandes',       ctxs:['almacén en el descanso','bus de vuelta','habitación compartida','móvil entre clientes'],      struggle:'nadie le dijo que había otra salida'},
+  {id:'migrante',   icon:'🧳',name:'Persona que emigró',      desc:'Llegó con ganas de comerse el mundo',     ctxs:['piso compartido en Madrid','doble turno','videollamada familia','metro tarde noche'],          struggle:'trabajaba el doble y le costaba el triple demostrar lo que valía'},
+  {id:'custom',     icon:'✏️',name:'Personalizado',           desc:'Crea tu propio personaje',                ctxs:['su casa','el trabajo','la calle'],                                                               struggle:'no encontraba el camino'}
+];
+const EMOTIONS=[
+  {id:'aspiracional',label:'Aspiracional'},{id:'agotamiento',label:'Agotamiento'},
+  {id:'miedo',label:'Miedo al fracaso'},{id:'comparacion',label:'Comparación'},
+  {id:'orgullo',label:'Orgullo conseguido'},{id:'soledad',label:'Soledad en el proceso'}
+];
+
+let appMode='viajes',selDest=DESTS[0].id,selBarrier='idiomas',selPersona=PERSONAS[0].id,selEmotion='aspiracional';
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+
+function buildDests(){
+  const g=document.getElementById('dest-grid');
+  DESTS.forEach(d=>{
+    const c=document.createElement('div');
+    c.className='sel-card'+(d.id===selDest?' selected':'');c.dataset.id=d.id;
+    c.innerHTML=`<div class="cico">${d.flag}</div><div class="cname">${d.name}</div><div class="csub">${d.sub}</div>${d.flight?`<div class="cbadge">✈ ${d.flight}</div>`:''}`;
+    c.onclick=()=>{document.querySelectorAll('#dest-grid .sel-card').forEach(x=>x.classList.remove('selected'));c.classList.add('selected');selDest=d.id;};
+    g.appendChild(c);
+  });
+}
+function buildBarriers(){
+  const g=document.getElementById('barrier-grid');
+  BARRIERS.forEach(b=>{
+    const ch=document.createElement('button');
+    ch.className='chip'+(b.id===selBarrier?' selected':'');ch.textContent=b.label;
+    ch.onclick=()=>{document.querySelectorAll('#barrier-grid .chip').forEach(x=>x.classList.remove('selected'));ch.classList.add('selected');selBarrier=b.id;};
+    g.appendChild(ch);
+  });
+}
+function buildPersonas(){
+  const g=document.getElementById('persona-grid');
+  PERSONAS.forEach(p=>{
+    const c=document.createElement('div');
+    c.className='sel-card'+(p.id===selPersona?' selected':'');c.dataset.id=p.id;
+    c.innerHTML=`<div class="cico">${p.icon}</div><div class="cname">${p.name}</div><div class="csub">${p.desc}</div>`;
+    c.onclick=()=>{
+      document.querySelectorAll('#persona-grid .sel-card').forEach(x=>x.classList.remove('selected'));
+      c.classList.add('selected');selPersona=p.id;
+      document.getElementById('h-custom-row').style.display=p.id==='custom'?'flex':'none';
+    };
+    g.appendChild(c);
+  });
+}
+function buildEmotions(){
+  const g=document.getElementById('emotion-grid');
+  EMOTIONS.forEach(e=>{
+    const ch=document.createElement('button');
+    ch.className='chip'+(e.id===selEmotion?' selected':'');ch.textContent=e.label;
+    ch.onclick=()=>{document.querySelectorAll('#emotion-grid .chip').forEach(x=>x.classList.remove('selected'));ch.classList.add('selected');selEmotion=e.id;};
+    g.appendChild(ch);
+  });
+}
+
+function switchMode(m){
+  appMode=m;
+  document.getElementById('mbtn-viajes').classList.toggle('active',m==='viajes');
+  document.getElementById('mbtn-historias').classList.toggle('active',m==='historias');
+  document.getElementById('panel-viajes').style.display=m==='viajes'?'block':'none';
+  document.getElementById('panel-historias').style.display=m==='historias'?'block':'none';
+  document.getElementById('output').innerHTML='<div class="empty"><span class="empty-icon">⚡</span>Elige un destino o personaje<br>y genera tu primer slideshow</div>';
+}
+function setCustomDest(){
+  const v=document.getElementById('v-custom').value.trim();if(!v)return;
+  const d=DESTS.find(x=>x.id==='custom');
+  Object.assign(d,{name:v,sub:'Personalizado',flight:'var.',night:'var.',exps:[`Descubrir ${v}`,'Gastronomía local','Naturaleza','Cultura e historia','Alojamiento local'],airports:['MAD','BCN'],search:v});
+  document.querySelectorAll('#dest-grid .sel-card').forEach(c=>{
+    const s=c.dataset.id==='custom';c.classList.toggle('selected',s);
+    if(s)c.querySelector('.cname').textContent=v;
+  });
+  selDest='custom';
+}
+
+async function generate(){
+  const btn=document.getElementById('gen-btn');btn.disabled=true;
+  const out=document.getElementById('output');
+  out.innerHTML='<div class="loading"><div class="spin"></div>Generando con IA...</div>';
+
+  let prompt='';
+  let dest=null, isPrice=false;
+
+  if(appMode==='viajes'){
+    dest=DESTS.find(d=>d.id===selDest)||DESTS[0];
+    const barrier=BARRIERS.find(b=>b.id===selBarrier)||BARRIERS[0];
+    const count=parseInt(document.getElementById('v-count').value);
+    const tone=document.getElementById('v-tone').value;
+    isPrice=true;
+
+    prompt=`Eres un experto en TikTok viral en español. Crea un slideshow completamente NUEVO y ORIGINAL sobre viajar a ${dest.name} (${dest.sub}).
+
+CONTEXTO DEL DESTINO:
+- Vuelos desde España: ${dest.flight} ida y vuelta
+- Alojamiento: desde ${dest.night}/noche
+- Experiencias destacadas: ${dest.exps.join(', ')}
+- Aeropuertos de salida: ${dest.airports.join(', ')}
+
+TONO: ${tone === 'aspiracional' ? 'Aspiracional y deseable, hace querer ir' : tone === 'practica' ? 'Práctico y útil, da información concreta' : 'Sorpresa y revelación, el destino desconocido'}
+BARRERA que resuelve hoyaprendo.com: "${barrier.promo}"
+
+Crea exactamente ${count} slides con esta estructura:
+1. HOOK: frase de impacto para parar el dedo al hacer scroll. Palabras clave en MAYÚSCULAS. Máx 10 palabras.
+2. REVEAL: solo el nombre del destino en mayúsculas + emoji de bandera
+3-${count-3}. EXPERIENCIAS: una experiencia por slide, muy corta (máx 6 palabras), palabra principal en MAYÚSCULAS, 1-2 emojis al final. Cada una completamente diferente.
+${count-2}. PRECIO: dato de vuelo/alojamiento sorprendente con emoji de impacto
+${count-1}. PROMO: la barrera que resuelve hoyaprendo.com, como consejo de amigo, no como publicidad
+${count}. CTA: cierre directo mencionando hoyaprendo.com, máx 2 líneas
+
+IMPORTANTE: Genera una historia ÚNICA cada vez. Varía los hooks, los adjetivos, el orden de experiencias. Nunca repitas las mismas frases.
+
+Responde SOLO con JSON: {"slides":[{"type":"hook","label":"Hook","text":"...","note":"..."},{"type":"exp","label":"Reveal","text":"...","note":"..."},...]}, donde type es: hook, exp, price, promo, cta. El slide de precio lleva isPrice:true, el de promo lleva isPromo:true.`;
+
+  } else {
+    const persona=PERSONAS.find(p=>p.id===selPersona)||PERSONAS[0];
+    let personaName=persona.name, personaCtxs=persona.ctxs, personaStruggle=persona.struggle;
+    if(selPersona==='custom'){
+      const txt=document.getElementById('h-custom').value||'persona normal';
+      personaName=txt; personaCtxs=['su casa','el trabajo','la calle']; personaStruggle='no encontraba el camino';
+    }
+    const count=parseInt(document.getElementById('h-count').value);
+
+    prompt=`Eres un experto en TikTok viral en español. Crea un slideshow de HISTORIA completamente NUEVO y ORIGINAL.
+
+PERSONAJE: ${personaName}
+CONTEXTOS donde aparece: ${personaCtxs.join(', ')}
+SU PROBLEMA: ${personaStruggle}
+EMOCIÓN PRINCIPAL: ${selEmotion}
+NÚMERO DE SLIDES: ${count}
+
+ESTRUCTURA OBLIGATORIA:
+- Slide 1 (hook): frase gancho que para el dedo. Primera persona. Máx 1 frase corta e impactante.
+- Slides intermedios (historia/tensión/giro): arco narrativo completo. Problema → intento fallido → tensión → descubrimiento. Primera persona. Máx 2 líneas cada uno.
+- Penúltimo slide (promo): introduce hoyaprendo.com como la solución que cambió todo. Suena a consejo real, nunca a publicidad.
+- Último slide (cta): cierra con hoyaprendo.com y "enlace en bio". Directo.
+
+IMPORTANTE:
+- Genera una historia COMPLETAMENTE DIFERENTE cada vez. Cambia el contexto, el conflicto concreto, los detalles, el giro.
+- Usa detalles específicos y concretos (hora, lugar, situación exacta) que hagan la historia creíble.
+- Tono TikTok España: natural, cercano, como habla la gente de verdad.
+- Nunca suenes a publicidad, siempre a experiencia personal real.
+
+Responde SOLO con JSON: {"slides":[{"type":"hook","label":"Hook","text":"...","note":"consejo de imagen para este slide"},{"type":"story","label":"Historia","text":"...","note":"..."},...]}, donde type es: hook, story, tension, reveal, promo, cta. El slide de promo lleva isPromo:true.`;
+  }
+
+  let slides=null;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':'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',
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:1200,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    const raw=data.content.find(b=>b.type==='text')?.text||'';
+    slides=JSON.parse(raw.replace(/```json|```/g,'').trim()).slides;
+  }catch(e){
+    out.innerHTML='<div class="empty"><span class="empty-icon">⚡</span>Error al generar. Inténtalo de nuevo.</div>';
+    btn.disabled=false;
+    return;
+  }
+
+  const bc={hook:'bt-hook',story:'bt-story',exp:'bt-exp',tension:'bt-tension',reveal:'bt-reveal',price:'bt-price',promo:'bt-promo',cta:'bt-cta'};
+  const wrap=document.createElement('div');wrap.className='slides-out';
+
+  slides.forEach((s,i)=>{
+    const card=document.createElement('div');
+    card.className='slide-card'+(s.isPromo?' s-promo':'')+(s.isPrice?' s-price':'');
+
+    let extra='';
+    if(s.isPrice&&dest){
+      extra=`<div class="price-pills"><span class="ppill">✈️ Vuelo: <em>${dest.flight}</em></span><span class="ppill">🏠 Noche: <em>${dest.night}</em></span></div><div class="flights-hint">Busca en Google Flights: <strong>${dest.airports.join(', ')} → ${dest.name.slice(0,3).toUpperCase()}</strong></div>`;
+    }
+
+    const safe=(s.text||'').replace(/`/g,"'").replace(/\n/g,' ');
+    card.innerHTML=`
+      <div class="slide-hdr">
+        <div class="snum">${i+1}</div>
+        <span class="sbadge ${bc[s.type]||'bt-story'}">${s.label||s.type}</span>
+        <button class="copy-btn" onclick="cpText(this,\`${safe}\`)">Copiar</button>
+      </div>
+      <div class="slide-text">${(s.text||'').replace(/\n/g,'<br>')}</div>
+      ${extra}
+      <div class="slide-note">${s.note||''}</div>
+    `;
+    wrap.appendChild(card);
+  });
+
+  out.innerHTML='';out.appendChild(wrap);
+  btn.disabled=false;
+}
+
+function cpText(btn,t){
+  navigator.clipboard.writeText(t).then(()=>{
+    btn.classList.add('done');const o=btn.textContent;btn.textContent='✓ Copiado';
+    setTimeout(()=>{btn.textContent=o;btn.classList.remove('done');},1400);
+  });
+}
+
+buildDests();buildBarriers();buildPersonas();buildEmotions();
+</script>
+</body>
+</html>
